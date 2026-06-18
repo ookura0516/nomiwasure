@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../constants.dart';
 import '../models/models.dart';
+import '../monetize/ad_service.dart';
 import '../providers/app_provider.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -173,6 +174,7 @@ class _MedicineEditScreenState extends State<MedicineEditScreen> {
       sortOrder: existing?.sortOrder ?? 0,
     );
     await provider.saveMedicine(m, _times);
+    AdService.instance.maybeShowInterstitial();
     if (mounted) Navigator.pop(context);
   }
 

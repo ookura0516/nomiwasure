@@ -1,9 +1,15 @@
+import 'dart:io';
+
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'constants.dart';
+import 'monetize/ad_service.dart';
+import 'monetize/banner_ad_widget.dart';
+import 'monetize/iap_service.dart';
 import 'providers/app_provider.dart';
 import 'screens/calendar_screen.dart';
 import 'screens/medicines_screen.dart';
@@ -12,8 +18,27 @@ import 'screens/settings_screen.dart';
 import 'screens/today_screen.dart';
 import 'theme.dart';
 
+/// ストア用スクリーンショット・動作確認モード。
+/// `--dart-define=SCREENSHOT_MODE=true` で ATT/広告などのダイアログをスキップ。
+const bool kScreenshotMode = bool.fromEnvironment('SCREENSHOT_MODE');
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // iOS の ATT は広告初期化より先に要求する。
+  if (Platform.isIOS && !kScreenshotMode) {
+    final status = await AppTrackingTransparency.trackingAuthorizationStatus;
+    if (status == TrackingStatus.notDetermined) {
+      await Future.delayed(const Duration(milliseconds: 200));
+      await AppTrackingTransparency.requestTrackingAuthorization();
+    }
+  }
+
+  await IapService.instance.initialize();
+  if (!kScreenshotMode) {
+    await AdService.instance.initialize();
+  }
+
   final prefs = await SharedPreferences.getInstance();
   final onboardingDone = prefs.getBool(PrefKeys.onboardingDone) ?? false;
   runApp(NomiwasureApp(onboardingDone: onboardingDone));
@@ -69,7 +94,12 @@ class _RootShellState extends State<RootShell> {
       );
     }
     return Scaffold(
-      body: IndexedStack(index: _index, children: _screens),
+      body: Column(
+        children: [
+          Expanded(child: IndexedStack(index: _index, children: _screens)),
+          const BannerAdWidget(),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),

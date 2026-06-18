@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../monetize/pro_upgrade_tile.dart';
 import '../providers/app_provider.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -63,6 +64,13 @@ class SettingsScreen extends StatelessWidget {
                             : '通知は許可されていません。端末の設定から変更できます。')));
                   }
                 },
+              ),
+            ),
+            const SectionLabel('Pro（広告非表示）'),
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 4),
+                child: ProUpgradeTile(accentColor: AppTheme.seed),
               ),
             ),
             const SectionLabel('このアプリについて'),

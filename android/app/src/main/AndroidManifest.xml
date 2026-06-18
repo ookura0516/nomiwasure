@@ -33,6 +33,11 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
+        <!-- AdMob アプリ ID（現在は Google 公式テスト ID。実 ID 発行後に置換） -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-9199154622597369~8599924170" />
+
         <!-- flutter_local_notifications: 再起動後にリマインダーを再設定 -->
         <receiver
             android:exported="false"
