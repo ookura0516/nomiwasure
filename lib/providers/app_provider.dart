@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../constants.dart';
+import '../core/streak/streak_calculator.dart';
 import '../db/database_helper.dart';
 import '../models/models.dart';
 import '../services/notification_service.dart';
@@ -23,6 +24,15 @@ class AppProvider extends ChangeNotifier {
 
   bool _loading = true;
   bool get loading => _loading;
+
+  /// 服用記録のある日付（連続記録の算出用）。
+  List<DateTime> _intakeDates = [];
+
+  /// 連続記録（現在/最長）。服用した日を1日として数える。
+  ({int current, int best}) get streak => (
+        current: StreakCalculator.current(_intakeDates),
+        best: StreakCalculator.best(_intakeDates),
+      );
 
   static String dateKey(DateTime d) => _dateFmt.format(d);
 
@@ -46,7 +56,17 @@ class AppProvider extends ChangeNotifier {
         ..sort((a, b) => a.time.compareTo(b.time));
       return MedicineWithTimes(m, times);
     }).toList();
+    await _loadIntakeDates();
     await NotificationService.instance.rescheduleAll(_medicines);
+  }
+
+  /// DBから服用日を読み込み、連続記録用の日付リストを更新する。
+  Future<void> _loadIntakeDates() async {
+    final dates = await _db.getIntakeDates();
+    _intakeDates = dates.map((s) {
+      final parts = s.split('-').map(int.parse).toList();
+      return DateTime(parts[0], parts[1], parts[2]);
+    }).toList();
   }
 
   MedicineWithTimes? byId(String id) {
@@ -123,6 +143,7 @@ class AppProvider extends ChangeNotifier {
     );
     await _db.insertLog(log);
     await _decrementStock(slot.medicine, 1);
+    await _loadIntakeDates();
     notifyListeners();
   }
 
@@ -131,6 +152,7 @@ class AppProvider extends ChangeNotifier {
     if (slot.log == null) return;
     await _db.deleteLog(slot.log!.id);
     await _decrementStock(slot.medicine, -1);
+    await _loadIntakeDates();
     notifyListeners();
   }
 
@@ -147,6 +169,7 @@ class AppProvider extends ChangeNotifier {
     );
     await _db.insertLog(log);
     await _decrementStock(m, 1);
+    await _loadIntakeDates();
     notifyListeners();
   }
 

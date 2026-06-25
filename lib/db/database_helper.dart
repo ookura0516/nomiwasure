@@ -152,4 +152,12 @@ class DatabaseHelper {
     final rows = await db.query('intake_logs', orderBy: 'taken_at DESC');
     return rows.map(IntakeLog.fromMap).toList();
   }
+
+  /// 服用記録のある「日付」一覧（重複なし）。連続記録の算出用。
+  Future<List<String>> getIntakeDates() async {
+    final db = await database;
+    final rows = await db.query('intake_logs',
+        columns: ['date'], distinct: true);
+    return rows.map((r) => r['date'] as String).toList();
+  }
 }

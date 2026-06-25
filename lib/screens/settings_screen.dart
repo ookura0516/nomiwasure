@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../monetize/pro_upgrade_tile.dart';
+import '../db/database_helper.dart';
 import '../providers/app_provider.dart';
+import '../services/db_backup_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'about_screen.dart';
+
+/// 服薬データ（薬・服薬時刻・服用履歴）の JSON バックアップ/復元。
+/// 写真はファイルパス保存のため本体は含まれない。
+final _backupService = DbBackupService(
+  appId: 'nomiwasure',
+  tables: ['medicines', 'reminder_times', 'intake_logs'],
+  openDb: () => DatabaseHelper.instance.database,
+);
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -66,11 +75,29 @@ class SettingsScreen extends StatelessWidget {
                 },
               ),
             ),
-            const SectionLabel('Pro（広告非表示）'),
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 4),
-                child: ProUpgradeTile(accentColor: AppTheme.seed),
+            const SectionLabel('データ'),
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading:
+                        const Icon(Icons.ios_share, color: AppTheme.seed),
+                    title: const Text('バックアップを書き出す'),
+                    subtitle: const Text('薬・服薬時刻・服用履歴を保存\n※写真は含まれません'),
+                    isThreeLine: true,
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _exportBackup(context),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.settings_backup_restore,
+                        color: AppTheme.seed),
+                    title: const Text('バックアップから復元'),
+                    subtitle: const Text('現在のデータは上書きされます'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _importBackup(context),
+                  ),
+                ],
               ),
             ),
             const SectionLabel('このアプリについて'),
@@ -101,6 +128,47 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _exportBackup(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _backupService.share();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('書き出しに失敗しました: $e')));
+    }
+  }
+
+  Future<void> _importBackup(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('バックアップから復元'),
+        content: const Text(
+            '現在の薬・服薬時刻・服用履歴はすべて置き換えられます。よろしいですか？'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('キャンセル')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('復元する')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = context.read<AppProvider>();
+    try {
+      final result = await _backupService.importViaPicker();
+      if (result == null) return; // キャンセル
+      await provider.load();
+      messenger.showSnackBar(SnackBar(
+          content: Text('${result.restoredRows}件のデータを復元しました')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('復元に失敗しました: $e')));
+    }
   }
 }
 

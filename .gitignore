@@ -48,3 +48,15 @@ app.*.map.json
 android/key.properties
 android/app/nomiwasure-release.jks
 *.jks
+
+# Claude Code local settings
+.claude/settings.local.json
+key.properties
+**/key.properties
+*.keystore
+.env
+*.aab
+*.ipa
+*_release_artifacts/
+marketing/
+marketing_manga/

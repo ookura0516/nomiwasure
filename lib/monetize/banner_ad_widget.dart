@@ -4,10 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ad_unit_ids.dart';
-import 'iap_service.dart';
 
-/// 画面下部に置くバナー広告。Pro ユーザーには何も表示しない。
-/// 状態管理に依存せず、[IapService.instance.isPro] を購読して自動で消える。
+/// 画面下部に置くバナー広告。
 class BannerAdWidget extends StatefulWidget {
   const BannerAdWidget({super.key});
 
@@ -32,7 +30,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
     final ad = BannerAd(
       adUnitId: AdUnitIds.banner,
       size: size ?? AdSize.banner,
-      request: const AdRequest(),
+      request: const AdRequest(nonPersonalizedAds: true),
       listener: BannerAdListener(
         onAdLoaded: (_) {
           if (mounted) setState(() => _loaded = true);
@@ -56,27 +54,22 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: IapService.instance.isPro,
-      builder: (context, isPro, _) {
-        if (isPro || !_loaded || _ad == null) {
-          return const SizedBox.shrink();
-        }
-        return SafeArea(
-          top: false,
+    if (!_loaded || _ad == null) {
+      return const SizedBox.shrink();
+    }
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        width: double.infinity,
+        height: _ad!.size.height.toDouble(),
+        child: Center(
           child: SizedBox(
-            width: double.infinity,
+            width: _ad!.size.width.toDouble(),
             height: _ad!.size.height.toDouble(),
-            child: Center(
-              child: SizedBox(
-                width: _ad!.size.width.toDouble(),
-                height: _ad!.size.height.toDouble(),
-                child: AdWidget(ad: _ad!),
-              ),
-            ),
+            child: AdWidget(ad: _ad!),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

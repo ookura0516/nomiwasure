@@ -1,6 +1,4 @@
-import 'dart:io';
 
-import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -19,20 +17,11 @@ import 'screens/today_screen.dart';
 import 'theme.dart';
 
 /// ストア用スクリーンショット・動作確認モード。
-/// `--dart-define=SCREENSHOT_MODE=true` で ATT/広告などのダイアログをスキップ。
+/// `--dart-define=SCREENSHOT_MODE=true` で広告の初期化をスキップ。
 const bool kScreenshotMode = bool.fromEnvironment('SCREENSHOT_MODE');
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // iOS の ATT は広告初期化より先に要求する。
-  if (Platform.isIOS && !kScreenshotMode) {
-    final status = await AppTrackingTransparency.trackingAuthorizationStatus;
-    if (status == TrackingStatus.notDetermined) {
-      await Future.delayed(const Duration(milliseconds: 200));
-      await AppTrackingTransparency.requestTrackingAuthorization();
-    }
-  }
 
   await IapService.instance.initialize();
   if (!kScreenshotMode) {

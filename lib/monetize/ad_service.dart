@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ad_unit_ids.dart';
-import 'iap_service.dart';
 
 /// AdMob の初期化とインタースティシャル広告を扱う自己完結シングルトン。
 class AdService {
@@ -26,7 +25,7 @@ class AdService {
   void _loadInterstitial() {
     InterstitialAd.load(
       adUnitId: AdUnitIds.interstitial,
-      request: const AdRequest(),
+      request: const AdRequest(nonPersonalizedAds: true),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
           _interstitial = ad;
@@ -51,10 +50,8 @@ class AdService {
   }
 
   /// 区切りの良いアクションで呼ぶ。一定回数ごとにインタースティシャルを表示。
-  /// Pro ユーザーでは呼ばないこと。
   void maybeShowInterstitial() {
     if (kDebugMode) return;
-    if (IapService.instance.isPro.value) return;
     _actionCount++;
     if (_actionCount % _interstitialEvery != 0) return;
     final ad = _interstitial;
