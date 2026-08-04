@@ -4,6 +4,9 @@ class PrefKeys {
   static const onboardingDone = 'onboarding_done_v1';
   static const familyName = 'family_name_v1'; // 見守られる本人の呼び名（例: おかあさん）
   static const notifyOnComplete = 'notify_on_complete_v1';
+  static const snoozeEnabled = 'snooze_enabled_v1';
+  static const snoozeInterval = 'snooze_interval_v1';
+  static const snoozeRepeat = 'snooze_repeat_v1';
 }
 
 /// よく使う服薬時刻のプリセット。

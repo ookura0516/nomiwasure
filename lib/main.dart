@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'ookura/boot.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,9 +13,13 @@ import 'providers/app_provider.dart';
 import 'screens/calendar_screen.dart';
 import 'screens/medicines_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/review_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/today_screen.dart';
 import 'theme.dart';
+import 'rewards/badge_sync.dart';
+import 'package:ookura_applock/ookura_applock.dart';
+import 'package:ookura_compat/ookura_compat.dart';
 
 /// ストア用スクリーンショット・動作確認モード。
 /// `--dart-define=SCREENSHOT_MODE=true` で広告の初期化をスキップ。
@@ -22,6 +27,10 @@ const bool kScreenshotMode = bool.fromEnvironment('SCREENSHOT_MODE');
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await bootOokura();
+  // ④ badges: register bundled definitions to BadgeModule.
+  registerNomiwasureBadges();
+  try { await OokuraCore.instance.init(appId: 'nomiwasure'); } catch (_) {}
 
   await IapService.instance.initialize();
   if (!kScreenshotMode) {
@@ -52,6 +61,13 @@ class NomiwasureApp extends StatelessWidget {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: const [Locale('ja'), Locale('en')],
+        // ⑧ app lock: wrap the whole app with the lock gate.
+        builder: (context, child) {
+          final content = child ?? const SizedBox.shrink();
+          final controller = AppLockModule.instance?.controller;
+          if (controller == null) return content;
+          return AppLockGate(controller: controller, child: content);
+        },
         home: onboardingDone ? const RootShell() : const OnboardingScreen(),
       ),
     );
@@ -70,6 +86,7 @@ class _RootShellState extends State<RootShell> {
   static const _screens = [
     TodayScreen(),
     CalendarScreen(),
+    ReviewScreen(),
     MedicinesScreen(),
     SettingsScreen(),
   ];
@@ -101,6 +118,10 @@ class _RootShellState extends State<RootShell> {
               icon: Icon(Icons.calendar_month_outlined),
               selectedIcon: Icon(Icons.calendar_month),
               label: 'カレンダー'),
+          NavigationDestination(
+              icon: Icon(Icons.insights_outlined),
+              selectedIcon: Icon(Icons.insights),
+              label: '振り返り'),
           NavigationDestination(
               icon: Icon(Icons.medication_outlined),
               selectedIcon: Icon(Icons.medication),

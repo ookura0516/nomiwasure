@@ -5,6 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models/models.dart';
+import 'snooze_settings.dart';
 
 /// 服薬リマインダー（毎日繰り返し）と残量少通知を扱うローカル通知サービス。
 class NotificationService {
@@ -14,6 +15,9 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   bool _ready = false;
+
+  /// 再通知の設定。アプリ起動時に読み込んだ値を入れておく。
+  SnoozeSettings snooze = const SnoozeSettings();
 
   static const _reminderChannel = AndroidNotificationChannel(
     'reminder_channel',
@@ -89,6 +93,14 @@ class NotificationService {
     }
   }
 
+  /// その時刻ぶんの再通知を取り消す。飲んだ記録を付けた瞬間に呼ぶ。
+  Future<void> cancelSnoozes(ReminderTime t) async {
+    await init();
+    for (final id in SnoozeSettings.allSnoozeIds(t.notificationId)) {
+      await _plugin.cancel(id);
+    }
+  }
+
   Future<void> _scheduleDaily(Medicine m, ReminderTime t) async {
     final now = tz.TZDateTime.now(tz.local);
     var scheduled = tz.TZDateTime(
@@ -119,6 +131,23 @@ class NotificationService {
             UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.time, // 毎日同時刻
       );
+      // 「通知は来たが手が離せず忘れた」を拾うため、記録が付くまで
+      // 一定間隔で追い通知を出す。飲んだ記録を付けた時点で取り消される。
+      for (var k = 1; k <= snooze.effectiveRepeats; k++) {
+        await _plugin.zonedSchedule(
+          SnoozeSettings.snoozeIdFor(t.notificationId, k),
+          'まだ飲んでいませんか？',
+          '${m.name}${m.dosageText.isNotEmpty ? '（${m.dosageText}）' : ''} の時間から'
+              '${snooze.intervalMinutes * k}分経ちました',
+          tz.TZDateTime.from(
+              snooze.snoozeTimeFor(scheduled, k), tz.local),
+          details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          matchDateTimeComponents: DateTimeComponents.time,
+        );
+      }
     } catch (e) {
       debugPrint('schedule error: $e');
     }

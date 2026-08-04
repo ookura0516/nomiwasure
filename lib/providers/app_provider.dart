@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Badge;
 import 'package:intl/intl.dart';
+import 'package:ookura_badges/ookura_badges.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
@@ -7,7 +8,10 @@ import '../constants.dart';
 import '../core/streak/streak_calculator.dart';
 import '../db/database_helper.dart';
 import '../models/models.dart';
+import '../rewards/badge_sync.dart';
+import '../rewards/widget_sync.dart';
 import '../services/notification_service.dart';
+import '../services/snooze_settings.dart';
 
 class AppProvider extends ChangeNotifier {
   final _db = DatabaseHelper.instance;
@@ -22,11 +26,29 @@ class AppProvider extends ChangeNotifier {
   bool _notifyOnComplete = false;
   bool get notifyOnComplete => _notifyOnComplete;
 
+  /// 「飲むまで再通知」の設定。
+  SnoozeSettings _snooze = const SnoozeSettings();
+  SnoozeSettings get snooze => _snooze;
+
   bool _loading = true;
   bool get loading => _loading;
 
   /// 服用記録のある日付（連続記録の算出用）。
   List<DateTime> _intakeDates = [];
+
+  /// 全服用ログ（⑥Wrapped 用のキャッシュ）。
+  List<IntakeLog> _allLogs = [];
+  List<IntakeLog> get allLogs => _allLogs;
+
+  /// 直近の記録で新規解除された称号（UI が取り出したら消える）。
+  List<Badge> _pendingUnlocks = const [];
+
+  /// 未提示の新規称号を取り出してクリアする（UI 側で祝福ダイアログを出す）。
+  List<Badge> takePendingUnlocks() {
+    final u = _pendingUnlocks;
+    _pendingUnlocks = const [];
+    return u;
+  }
 
   /// 連続記録（現在/最長）。服用した日を1日として数える。
   ({int current, int best}) get streak => (
@@ -43,6 +65,12 @@ class AppProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _familyName = prefs.getString(PrefKeys.familyName) ?? '';
     _notifyOnComplete = prefs.getBool(PrefKeys.notifyOnComplete) ?? false;
+    _snooze = SnoozeSettings(
+      enabled: prefs.getBool(PrefKeys.snoozeEnabled) ?? true,
+      intervalMinutes: prefs.getInt(PrefKeys.snoozeInterval) ?? 15,
+      repeatCount: prefs.getInt(PrefKeys.snoozeRepeat) ?? 3,
+    );
+    NotificationService.instance.snooze = _snooze;
     await _reload();
     _loading = false;
     notifyListeners();
@@ -60,13 +88,29 @@ class AppProvider extends ChangeNotifier {
     await NotificationService.instance.rescheduleAll(_medicines);
   }
 
-  /// DBから服用日を読み込み、連続記録用の日付リストを更新する。
+  /// DBから服用日・全ログを読み込み、連続記録用の日付リスト等を更新する。
   Future<void> _loadIntakeDates() async {
     final dates = await _db.getIntakeDates();
     _intakeDates = dates.map((s) {
       final parts = s.split('-').map(int.parse).toList();
       return DateTime(parts[0], parts[1], parts[2]);
     }).toList();
+    _allLogs = await _db.getAllLogs();
+  }
+
+  /// 今日の「飲んだ」記録数（Widget 用・薬名は出さない）。
+  int _takenCountForToday() {
+    final key = dateKey(DateTime.now());
+    return _allLogs.where((l) => l.date == key && l.isTaken).length;
+  }
+
+  /// ⑨ホームWidget を最新状態で publish する（連続日数・今日の服薬）。
+  Future<void> _publishWidget() async {
+    await publishNomiwasureWidget(
+      streakDays: StreakCalculator.current(_intakeDates),
+      takenToday: _takenCountForToday(),
+      scheduledToday: scheduledCountForDate(DateTime.now()),
+    );
   }
 
   MedicineWithTimes? byId(String id) {
@@ -143,7 +187,10 @@ class AppProvider extends ChangeNotifier {
     );
     await _db.insertLog(log);
     await _decrementStock(slot.medicine, 1);
+    // 飲んだので、その時刻の追い通知はもう要らない。
+    await NotificationService.instance.cancelSnoozes(slot.reminder);
     await _loadIntakeDates();
+    await _afterRecorded();
     notifyListeners();
   }
 
@@ -153,6 +200,9 @@ class AppProvider extends ChangeNotifier {
     await _db.deleteLog(slot.log!.id);
     await _decrementStock(slot.medicine, -1);
     await _loadIntakeDates();
+    // ④称号の網羅率を再同期し、⑨Widget を更新（件数は減らさない）。
+    onIntakeChanged(intakeDates: _intakeDates);
+    await _publishWidget();
     notifyListeners();
   }
 
@@ -170,7 +220,14 @@ class AppProvider extends ChangeNotifier {
     await _db.insertLog(log);
     await _decrementStock(m, 1);
     await _loadIntakeDates();
+    await _afterRecorded();
     notifyListeners();
+  }
+
+  /// 記録追加後の共通処理: ④称号の供給/新規解除検出と ⑨Widget 更新。
+  Future<void> _afterRecorded() async {
+    _pendingUnlocks = onIntakeRecorded(intakeDates: _intakeDates);
+    await _publishWidget();
   }
 
   Future<void> _decrementStock(Medicine m, double by) async {
@@ -234,6 +291,18 @@ class AppProvider extends ChangeNotifier {
     _notifyOnComplete = v;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(PrefKeys.notifyOnComplete, v);
+    notifyListeners();
+  }
+
+  /// 再通知の設定を保存し、予約を組み直す。
+  Future<void> setSnooze(SnoozeSettings s) async {
+    _snooze = s;
+    NotificationService.instance.snooze = s;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(PrefKeys.snoozeEnabled, s.enabled);
+    await prefs.setInt(PrefKeys.snoozeInterval, s.intervalMinutes);
+    await prefs.setInt(PrefKeys.snoozeRepeat, s.repeatCount);
+    await NotificationService.instance.rescheduleAll(_medicines);
     notifyListeners();
   }
 

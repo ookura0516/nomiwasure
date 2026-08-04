@@ -3,10 +3,13 @@ import 'package:provider/provider.dart';
 
 import '../db/database_helper.dart';
 import '../providers/app_provider.dart';
+import '../rewards/rewards_settings_items.dart';
 import '../services/db_backup_service.dart';
+import '../services/snooze_settings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'about_screen.dart';
+import 'package:ookura_compat/ookura_compat.dart';
 
 /// 服薬データ（薬・服薬時刻・服用履歴）の JSON バックアップ/復元。
 /// 写真はファイルパス保存のため本体は含まれない。
@@ -29,6 +32,15 @@ class SettingsScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
+            const NoticeBanner(),
+            const SectionLabel('ごほうび・振り返り'),
+            Card(
+              child: Column(
+                children: [
+                  for (final tile in rewardsSettingsItems()) tile,
+                ],
+              ),
+            ),
             const SectionLabel('家族への見守り報告'),
             Card(
               child: Padding(
@@ -75,6 +87,51 @@ class SettingsScreen extends StatelessWidget {
                 },
               ),
             ),
+            Card(
+              child: Column(children: [
+                SwitchListTile(
+                  secondary: const Icon(Icons.alarm_on_outlined,
+                      color: AppTheme.seed),
+                  title: const Text('飲むまで再通知する'),
+                  subtitle: const Text('記録が付くまで、時間をおいてもう一度お知らせします'),
+                  value: provider.snooze.enabled,
+                  onChanged: (v) =>
+                      provider.setSnooze(provider.snooze.copyWith(enabled: v)),
+                ),
+                if (provider.snooze.enabled) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    title: const Text('再通知の間隔'),
+                    trailing: DropdownButton<int>(
+                      value: provider.snooze.intervalMinutes,
+                      items: [
+                        for (final m in SnoozeSettings.intervalChoices)
+                          DropdownMenuItem(value: m, child: Text('$m分後')),
+                      ],
+                      onChanged: (v) => v == null
+                          ? null
+                          : provider.setSnooze(
+                              provider.snooze.copyWith(intervalMinutes: v)),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    title: const Text('再通知の回数'),
+                    trailing: DropdownButton<int>(
+                      value: provider.snooze.repeatCount,
+                      items: [
+                        for (final c in SnoozeSettings.repeatChoices)
+                          DropdownMenuItem(value: c, child: Text('$c回まで')),
+                      ],
+                      onChanged: (v) => v == null
+                          ? null
+                          : provider.setSnooze(
+                              provider.snooze.copyWith(repeatCount: v)),
+                    ),
+                  ),
+                ],
+              ]),
+            ),
             const SectionLabel('データ'),
             Card(
               child: Column(
@@ -104,6 +161,7 @@ class SettingsScreen extends StatelessWidget {
             Card(
               child: Column(
                 children: [
+                  const MoreAppsTile(),
                   ListTile(
                     leading: const Icon(Icons.info_outline),
                     title: const Text('アプリ情報・プライバシー'),

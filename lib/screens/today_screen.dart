@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/models.dart';
 import '../providers/app_provider.dart';
+import '../rewards/badge_share.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'medicine_edit_screen.dart';
@@ -117,6 +118,11 @@ class _TodayScreenState extends State<TodayScreen> {
               onTake: () async {
                 await provider.recordTaken(slot, _today);
                 setState(() {});
+                // ④ celebrate any newly unlocked badges.
+                final unlocked = provider.takePendingUnlocks();
+                if (unlocked.isNotEmpty && context.mounted) {
+                  await showBadgeUnlockDialog(context, unlocked);
+                }
               },
               onUndo: () async {
                 await provider.undoTaken(slot);

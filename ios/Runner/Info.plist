@@ -22,16 +22,59 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>ookura-nomiwasure</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ookura-nomiwasure</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-9199154622597369~6503073016</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>ookura-tieru</string>
+		<string>ookura-blomemo</string>
+		<string>ookura-coton</string>
+		<string>ookura-fridgeflow</string>
+		<string>ookura-ohayoubutton</string>
+		<string>ookura-hanashi</string>
+		<string>ookura-hishoquest</string>
+		<string>ookura-hyakuju</string>
+		<string>ookura-hyakumemo</string>
+		<string>ookura-jisakumemo</string>
+		<string>ookura-kakine</string>
+		<string>ookura-kakurega</string>
+		<string>ookura-kiatsubattle</string>
+		<string>ookura-uchimiru</string>
+		<string>ookura-oyasumiroutine</string>
+		<string>ookura-nyameme</string>
+		<string>ookura-tsugibasu</string>
+		<string>ookura-nukatomo</string>
+		<string>ookura-yakumon</string>
+		<string>ookura-miseru</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>お薬の写真を撮影して登録するためにカメラを使用します。</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>アプリのロック解除に Face ID を使用します</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>お薬の写真を選んで登録するために写真ライブラリにアクセスします。</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
