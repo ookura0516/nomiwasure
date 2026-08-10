@@ -697,6 +697,13 @@ packages:
       relative: true
     source: path
     version: "0.0.1"
+  ookura_boot:
+    dependency: "direct main"
+    description:
+      path: "../ookura_core/packages/ookura_boot"
+      relative: true
+    source: path
+    version: "0.0.1"
   ookura_charts:
     dependency: "direct main"
     description:

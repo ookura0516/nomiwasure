@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import 'package:ookura_boot/ookura_boot.dart';
+import 'gen/ookura_boot_config.g.dart';
 import 'ookura/boot.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -25,21 +27,30 @@ import 'package:ookura_compat/ookura_compat.dart';
 /// `--dart-define=SCREENSHOT_MODE=true` で広告の初期化をスキップ。
 const bool kScreenshotMode = bool.fromEnvironment('SCREENSHOT_MODE');
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await bootOokura();
-  // ④ badges: register bundled definitions to BadgeModule.
-  registerNomiwasureBadges();
-  try { await OokuraCore.instance.init(appId: 'nomiwasure'); } catch (_) {}
+void main() {
+  // 安全起動（暫定形）。初期化の結果を runApp に渡しているため中身は動かせないが、
+  // 例外は3経路で拾われ、20秒で画面が出なければエラー画面へ切り替わる。
+  // 2回続けて初回フレームに届かなければ、DBを開かない救出画面で起動する。
+  // 初期化をノンブロッキングにできたら ookuraGuardedMain へ移すこと。
+  ookuraGuardedLegacyMain(
+    config: kOokuraBootConfig,
+    body: () async {
+      WidgetsFlutterBinding.ensureInitialized();
+      await bootOokura();
+      // ④ badges: register bundled definitions to BadgeModule.
+      registerNomiwasureBadges();
+      try { await OokuraCore.instance.init(appId: 'nomiwasure'); } catch (_) {}
 
-  await IapService.instance.initialize();
-  if (!kScreenshotMode) {
-    await AdService.instance.initialize();
-  }
+      await IapService.instance.initialize();
+      if (!kScreenshotMode) {
+        await AdService.instance.initialize();
+      }
 
-  final prefs = await SharedPreferences.getInstance();
-  final onboardingDone = prefs.getBool(PrefKeys.onboardingDone) ?? false;
-  runApp(NomiwasureApp(onboardingDone: onboardingDone));
+      final prefs = await SharedPreferences.getInstance();
+      final onboardingDone = prefs.getBool(PrefKeys.onboardingDone) ?? false;
+      runApp(NomiwasureApp(onboardingDone: onboardingDone));
+    },
+  );
 }
 
 class NomiwasureApp extends StatelessWidget {

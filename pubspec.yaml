@@ -9,6 +9,8 @@ environment:
 
 dependencies:
   # >>> ookura-core managed (okr) — 手編集禁止
+  ookura_boot:
+    path: ../ookura_core/packages/ookura_boot
   ookura_foundation:
     path: ../ookura_core/packages/ookura_foundation
   ookura_applock:
