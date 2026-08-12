@@ -2,7 +2,7 @@ name: nomiwasure
 description: "のみわすれゼロ — 服薬リマインダー＆お薬手帳。飲み忘れ防止・服用記録カレンダー・残量管理。"
 publish_to: 'none'
 
-version: 2.5.0+2500
+version: 2.6.0+2600
 
 environment:
   sdk: ^3.11.4
@@ -11,26 +11,28 @@ dependencies:
   # >>> ookura-core managed (okr) — 手編集禁止
   ookura_foundation:
     path: ../ookura_core/packages/ookura_foundation
-  ookura_remote:
-    path: ../ookura_core/packages/ookura_remote
-  ookura_settings:
-    path: ../ookura_core/packages/ookura_settings
-  ookura_promo:
-    path: ../ookura_core/packages/ookura_promo
-  ookura_review:
-    path: ../ookura_core/packages/ookura_review
-  ookura_backup:
-    path: ../ookura_core/packages/ookura_backup
-  ookura_streak:
-    path: ../ookura_core/packages/ookura_streak
   ookura_applock:
     path: ../ookura_core/packages/ookura_applock
+  ookura_backup:
+    path: ../ookura_core/packages/ookura_backup
   ookura_badges:
     path: ../ookura_core/packages/ookura_badges
+  ookura_promo:
+    path: ../ookura_core/packages/ookura_promo
+  ookura_remote:
+    path: ../ookura_core/packages/ookura_remote
+  ookura_review:
+    path: ../ookura_core/packages/ookura_review
+  ookura_settings:
+    path: ../ookura_core/packages/ookura_settings
   ookura_sharecard:
     path: ../ookura_core/packages/ookura_sharecard
+  ookura_streak:
+    path: ../ookura_core/packages/ookura_streak
   ookura_wrapped:
     path: ../ookura_core/packages/ookura_wrapped
+  ookura_meta:
+    path: ../ookura_core/packages/ookura_meta
   # <<< ookura-core managed
 
   flutter:
