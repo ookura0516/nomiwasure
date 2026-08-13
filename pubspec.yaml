@@ -2,8 +2,7 @@ name: nomiwasure
 description: "のみわすれゼロ — 服薬リマインダー＆お薬手帳。飲み忘れ防止・服用記録カレンダー・残量管理。"
 publish_to: 'none'
 
-version: 2.6.0+2600
-
+version: 2.6.1+2601
 environment:
   sdk: ^3.11.4
 
